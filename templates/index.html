@@ -157,6 +157,7 @@
             justify-content: center;
             position: relative;
             transition: all 0.3s ease;
+            overflow: hidden;
         }
 
         .drop-zone:hover {
@@ -197,6 +198,49 @@
         .drop-sub {
             font-size: 0.85rem;
             color: #9ca3af;
+        }
+
+        .drop-zone .preview-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .drop-zone .preview-img.visible {
+            opacity: 1;
+        }
+
+        .drop-zone .preview-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 0.5rem 0.75rem;
+            background: linear-gradient(transparent, rgba(0,0,0,0.65));
+            border-radius: 0 0 14px 14px;
+            z-index: 6;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .drop-zone .preview-overlay.visible {
+            opacity: 1;
+        }
+
+        .drop-zone .preview-overlay .preview-name {
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .arrow-divider {
@@ -369,19 +413,23 @@
                 
                 <div class="drop-container">
                     <div class="drop-zone" id="drop-zone-1">
-                        <input type="file" class="file-input" id="file-1" required>
-                        <div class="drop-icon">🖼️</div>
+                        <input type="file" class="file-input" id="file-1" required accept="image/*">
+                        <img class="preview-img" id="preview-1" src="" alt="Preview">
+                        <div class="preview-overlay" id="overlay-1"><span class="preview-name" id="name-1"></span></div>
+                        <div class="drop-icon" id="icon-1">🖼️</div>
                         <div class="drop-title" id="drop-text-1">Upload Carrier Image</div>
-                        <div class="drop-sub">PNG, JPG, Max 16MB</div>
+                        <div class="drop-sub" id="sub-1">PNG, JPG, Max 16MB</div>
                     </div>
 
                     <div class="arrow-divider" id="drop-divider">→</div>
 
                     <div class="drop-zone" id="drop-zone-2">
-                        <input type="file" class="file-input" id="file-2">
-                        <div class="drop-icon">🔒</div>
+                        <input type="file" class="file-input" id="file-2" accept="image/*">
+                        <img class="preview-img" id="preview-2" src="" alt="Preview">
+                        <div class="preview-overlay" id="overlay-2"><span class="preview-name" id="name-2"></span></div>
+                        <div class="drop-icon" id="icon-2">🔒</div>
                         <div class="drop-title" id="drop-text-2">Upload Secret Payload</div>
-                        <div class="drop-sub">Image to be hidden</div>
+                        <div class="drop-sub" id="sub-2">Image to be hidden</div>
                     </div>
                 </div>
 
@@ -425,11 +473,7 @@
     </main>
 
     <footer class="app-footer">
-        <span>Developed by Mayank</span>
-        <div class="footer-links">
-            <a href="https://github.com/mynk801" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://www.linkedin.com/in/mynk801/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        </div>
+        <span>Developed by Mayank and Aman</span>
     </footer>
 
     <script>
@@ -482,6 +526,8 @@
             }
             
             file1.value = ''; file2.value = '';
+            clearPreview('preview-1', 'overlay-1', 'icon-1', 'sub-1', 'drop-text-1');
+            clearPreview('preview-2', 'overlay-2', 'icon-2', 'sub-2', 'drop-text-2');
             checkFiles();
             document.getElementById('result-container').style.display = 'none';
             document.getElementById('status').innerText = '';
@@ -497,8 +543,52 @@
                 processBtn.classList.remove('ready');
             }
         }
-        file1.addEventListener('change', checkFiles);
-        file2.addEventListener('change', checkFiles);
+        function showPreview(fileInput, previewId, overlayId, nameId, iconId, subId, titleId) {
+            const file = fileInput.files[0];
+            const preview = document.getElementById(previewId);
+            const overlay = document.getElementById(overlayId);
+            const nameEl = document.getElementById(nameId);
+            const icon = document.getElementById(iconId);
+            const sub = document.getElementById(subId);
+            const title = document.getElementById(titleId);
+
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    preview.classList.add('visible');
+                    overlay.classList.add('visible');
+                    nameEl.textContent = file.name;
+                    icon.style.opacity = '0';
+                    sub.style.opacity = '0';
+                    title.style.opacity = '0';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearPreview(previewId, overlayId, iconId, subId, titleId) {
+            const preview = document.getElementById(previewId);
+            const overlay = document.getElementById(overlayId);
+            const icon = document.getElementById(iconId);
+            const sub = document.getElementById(subId);
+            const title = document.getElementById(titleId);
+            preview.classList.remove('visible');
+            preview.src = '';
+            overlay.classList.remove('visible');
+            icon.style.opacity = '1';
+            sub.style.opacity = '1';
+            title.style.opacity = '1';
+        }
+
+        file1.addEventListener('change', () => {
+            showPreview(file1, 'preview-1', 'overlay-1', 'name-1', 'icon-1', 'sub-1', 'drop-text-1');
+            checkFiles();
+        });
+        file2.addEventListener('change', () => {
+            showPreview(file2, 'preview-2', 'overlay-2', 'name-2', 'icon-2', 'sub-2', 'drop-text-2');
+            checkFiles();
+        });
 
         async function fetchHistory() {
             const tbody = document.getElementById('history-body');
@@ -573,7 +663,10 @@
                     document.getElementById('result-container').style.display = 'block';
                     
                     // Reset files and button state after successful processing
-                    file1.value = ''; file2.value = ''; checkFiles();
+                    file1.value = ''; file2.value = '';
+                    clearPreview('preview-1', 'overlay-1', 'icon-1', 'sub-1', 'drop-text-1');
+                    clearPreview('preview-2', 'overlay-2', 'icon-2', 'sub-2', 'drop-text-2');
+                    checkFiles();
                 } else {
                     status.innerText = "Error: " + (data.error || "Unknown error");
                 }
